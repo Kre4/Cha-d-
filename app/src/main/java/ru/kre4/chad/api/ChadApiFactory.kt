@@ -20,13 +20,33 @@ object ChadApiFactory {
 
     fun imgUrl(link: String): String = "${BASE_URL}img/$link"
 
+    fun parsePlainText(body: String): String =
+        body.trim().trim('"', '\'')
+
     private fun create(
-        okHttpClient: OkHttpClient = OkHttpClient(),
         baseUrl: String = BASE_URL,
     ): ChadApi {
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val token = Session.token.value
+                val request = if (token.isNotEmpty()) {
+                    chain.request().newBuilder()
+                        .header("X-Auth-Token", token)
+                        .build()
+                } else {
+                    chain.request()
+                }
+                val response = chain.proceed(request)
+                if (response.code == 403 && !request.url.encodedPath.endsWith("/login")) {
+                    Session.clearToken()
+                }
+                response
+            }
+            .build()
+
         return Retrofit.Builder()
             .baseUrl(baseUrl)
-            .client(okHttpClient)
+            .client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(ChadApi::class.java)

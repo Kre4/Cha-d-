@@ -29,3 +29,17 @@ data class TextContent(
 data class ImageContent(
     val link: String,
 )
+
+@Serializable
+data class LoginRequest(
+    val name: String,
+    val pwd: String,
+)
+
+@Serializable
+data class OutgoingMessage(
+    val from: String,
+    val to: String,
+    val data: MessageContent,
+    val time: Long,
+)

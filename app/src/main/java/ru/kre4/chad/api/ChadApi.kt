@@ -1,7 +1,9 @@
 package ru.kre4.chad.api
 
 import okhttp3.ResponseBody
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
@@ -18,6 +20,15 @@ interface ChadApi {
         @Query("lastKnownId") lastKnownId: Long? = null,
         @Query("reverse") reverse: Boolean = false,
     ): List<Message>
+
+    @POST("login")
+    suspend fun login(@Body body: LoginRequest): ResponseBody
+
+    @POST("messages")
+    suspend fun sendMessage(@Body body: OutgoingMessage): ResponseBody
+
+    @POST("logout")
+    suspend fun logout(): ResponseBody
 
     @Streaming
     @GET("thumb/{path}")

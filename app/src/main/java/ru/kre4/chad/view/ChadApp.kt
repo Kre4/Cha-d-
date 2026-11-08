@@ -3,12 +3,16 @@ package ru.kre4.chad.view
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.kre4.chad.R
+import ru.kre4.chad.api.Session
 import ru.kre4.chad.model.ChannelsViewModel
 import ru.kre4.chad.model.ChatViewModel
 import ru.kre4.chad.model.MainViewModel
@@ -28,7 +33,19 @@ fun ChadApp(
     mainVm: MainViewModel = viewModel(),
     channelsVm: ChannelsViewModel = viewModel(),
 ) {
+    val token by Session.token.collectAsStateWithLifecycle()
     val uiState by mainVm.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(token) {
+        if (token.isEmpty()) {
+            mainVm.closeChannel()
+        }
+    }
+
+    if (token.isEmpty()) {
+        LoginView(modifier = modifier)
+        return
+    }
 
     val imageOpen = uiState.fullscreenImageLink != null
     val chatOpen = uiState.selectedChannel != null
@@ -46,6 +63,7 @@ fun ChadApp(
         onChannelClick = mainVm::openChannel,
         onBackToChannels = mainVm::closeChannel,
         onImageClick = mainVm::openImage,
+        onLogout = mainVm::logout,
         modifier = modifier,
     )
 
@@ -53,6 +71,7 @@ fun ChadApp(
         FullscreenImage(
             link = link,
             onDismiss = mainVm::closeImage,
+            onLogout = mainVm::logout,
         )
     }
 }
@@ -64,6 +83,7 @@ private fun ChadContent(
     onChannelClick: (String) -> Unit,
     onBackToChannels: () -> Unit,
     onImageClick: (String) -> Unit,
+    onLogout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isLandscape =
@@ -75,6 +95,7 @@ private fun ChadContent(
             channelsVm = channelsVm,
             onChannelClick = onChannelClick,
             onImageClick = onImageClick,
+            onLogout = onLogout,
             modifier = modifier,
         )
     } else {
@@ -84,6 +105,7 @@ private fun ChadContent(
             onChannelClick = onChannelClick,
             onBackToChannels = onBackToChannels,
             onImageClick = onImageClick,
+            onLogout = onLogout,
             modifier = modifier,
         )
     }
@@ -96,12 +118,14 @@ private fun PortraitContent(
     onChannelClick: (String) -> Unit,
     onBackToChannels: () -> Unit,
     onImageClick: (String) -> Unit,
+    onLogout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (selectedChannel == null) {
         ChannelsView(
             vm = channelsVm,
             onChannelClick = onChannelClick,
+            onLogout = onLogout,
             modifier = modifier,
         )
     } else {
@@ -109,6 +133,7 @@ private fun PortraitContent(
             channelName = selectedChannel,
             onBackToChannels = onBackToChannels,
             onImageClick = onImageClick,
+            onLogout = onLogout,
             showBackButton = true,
             modifier = modifier,
         )
@@ -121,6 +146,7 @@ private fun LandscapeContent(
     channelsVm: ChannelsViewModel,
     onChannelClick: (String) -> Unit,
     onImageClick: (String) -> Unit,
+    onLogout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier.fillMaxSize()) {
@@ -128,6 +154,7 @@ private fun LandscapeContent(
             vm = channelsVm,
             selectedChannel = selectedChannel,
             onChannelClick = onChannelClick,
+            onLogout = onLogout,
             modifier = Modifier
                 .weight(0.4f)
                 .fillMaxHeight(),
@@ -139,16 +166,37 @@ private fun LandscapeContent(
                 .fillMaxHeight(),
         ) {
             if (selectedChannel == null) {
-                Text(
-                    text = stringResource(R.string.select_chat),
-                    style = Typography.titleLarge,
-                    modifier = Modifier.align(Alignment.Center),
-                )
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(modifier = Modifier.weight(1f))
+                        TextButton(onClick = onLogout) {
+                            Text(stringResource(R.string.logout))
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.select_chat),
+                            style = Typography.titleLarge,
+                        )
+                    }
+                }
             } else {
                 OpenedChat(
                     channelName = selectedChannel,
                     onBackToChannels = {},
                     onImageClick = onImageClick,
+                    onLogout = onLogout,
                     showBackButton = false,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -162,6 +210,7 @@ private fun OpenedChat(
     channelName: String,
     onBackToChannels: () -> Unit,
     onImageClick: (String) -> Unit,
+    onLogout: () -> Unit,
     showBackButton: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -175,6 +224,7 @@ private fun OpenedChat(
         vm = chatVm,
         onBackToChannels = onBackToChannels,
         onImageClick = onImageClick,
+        onLogout = onLogout,
         showBackButton = showBackButton,
         modifier = modifier,
     )
