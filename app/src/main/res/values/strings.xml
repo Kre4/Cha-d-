@@ -2,4 +2,13 @@
     <string name="app_name">Cha(d)</string>
     <string name="back_to_chat">Назад к чатам</string>
     <string name="select_chat">Выберите чат</string>
+    <string name="login_title">Вход</string>
+    <string name="login_name">Имя</string>
+    <string name="login_password">Пароль</string>
+    <string name="login_button">Войти</string>
+    <string name="login_error">Не удалось войти</string>
+    <string name="logout">Выйти</string>
+    <string name="send">Отправить</string>
+    <string name="message_hint">Сообщение</string>
+    <string name="not_sent">Не отправлено</string>
 </resources>

@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,12 +37,14 @@ fun ChatView(
     vm: ChatViewModel,
     onBackToChannels: () -> Unit,
     onImageClick: (String) -> Unit,
+    onLogout: () -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
 ) {
     val messages by vm.messages.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     var didInitialScroll by remember(channelName) { mutableStateOf(false) }
+    var draft by remember(channelName) { mutableStateOf("") }
 
     LaunchedEffect(listState, messages) {
         snapshotFlow {
@@ -78,12 +81,21 @@ fun ChatView(
             Text(
                 text = channelName,
                 style = Typography.titleLarge,
-                modifier = Modifier.padding(start = 4.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp),
             )
+            TextButton(onClick = onLogout) {
+                Text(stringResource(R.string.logout))
+            }
         }
         HorizontalDivider()
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -95,6 +107,30 @@ fun ChatView(
                     )
                     HorizontalDivider()
                 }
+            }
+        }
+
+        HorizontalDivider()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                label = { Text(stringResource(R.string.message_hint)) },
+            )
+            TextButton(
+                onClick = {
+                    vm.send(draft)
+                    draft = ""
+                },
+            ) {
+                Text(stringResource(R.string.send))
             }
         }
     }
